@@ -1,0 +1,7 @@
+# Don't save data
+**/*.csv
+**/*.pkl
+**/*.npy
+**/*.pt
+**/*.pth
+**/__pycache__/

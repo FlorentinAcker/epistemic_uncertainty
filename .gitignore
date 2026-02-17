@@ -5,3 +5,9 @@
 **/*.pt
 **/*.pth
 **/__pycache__/
+
+# Save the data from the evaluation results
+!toyRegression/training_logs/model_eval**/*
+
+# Ensemble - save last checkpoint (150.pth) for each model
+!toyRegression/training_logs/model_Ensemble-Adam_1_M1024_*/checkpoints/*150.pth

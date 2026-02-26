@@ -12,7 +12,7 @@ class LogisticRegression(nn.Module):
         return x
 
 class ShallowMLP(nn.Module):
-    def __init__(self,  width, depth):
+    def __init__(self,  width=128, depth=2):
         super().__init__()
         sizes = [28*28] + [width]*depth + [10]
         layers = []

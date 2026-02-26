@@ -82,12 +82,13 @@ def evaluate(model, loader, criterion, device):
     return epoch_acc, epoch_loss, ece
     
     
-def train(model, loader, optimizer, criterion, num_epochs, device):
+def train(model, loader, optimizer, criterion, num_epochs, device, verbose=True):
     hist = []
 
     for epoch in range(num_epochs):
         train_loss, train_acc = train_one_epoch(model, loader, optimizer, criterion, device)
-        print(f"Epoch {epoch+1}/{num_epochs} "
-            f" - train_loss: {train_loss:.4f}, train_acc: {train_acc:.4f}")
+        if verbose:
+            print(f"Epoch {epoch+1}/{num_epochs} "
+                f" - train_loss: {train_loss:.4f}, train_acc: {train_acc:.4f}")
         hist.append(train_loss)
     return hist

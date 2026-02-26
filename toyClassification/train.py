@@ -51,7 +51,7 @@ def train_one_epoch(model, loader, optimizer, criterion, device):
     return epoch_loss, epoch_acc 
 
 
-def compute_ece(probs: torch.Tensor, labels: torch.Tensor, n_bins: int = 10) -> float:
+def compute_ece(probs: torch.Tensor, labels: torch.Tensor, n_bins: int = 20) -> float:
     """
     Compute the Expected Calibration Error (ECE) using top-label confidence.
 

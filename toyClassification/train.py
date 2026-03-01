@@ -164,8 +164,8 @@ def evaluate(model, loader, criterion, device, n_classes: int = 10):
     total = 0
 
     N = len(loader.dataset)
-    probs = torch.zeros((N, n_classes))
-    labels = torch.zeros(N, dtype=torch.long)
+    probs = torch.zeros((N, n_classes)).to(device)
+    labels = torch.zeros(N, dtype=torch.long).to(device)
 
     with torch.no_grad():
         idx = 0

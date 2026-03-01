@@ -1,3 +1,4 @@
+#%%%
 import torch
 import torch.nn as nn 
 import torch.optim as optim
@@ -241,6 +242,31 @@ def mc_dropout_probs_once(model_class, train_loader, test_loader,
     labels = torch.cat(all_labels, dim=0)       # (N,)
     return probs_MC, labels
 
+def entropy(p):
+    """
+    Returns the entropy of a probability distribution"""
+    return - (p * torch.log(p)).sum(dim=-1)
+
+def separates_entropy(probs_vect):
+    """
+    Separates the entropy between the total entropy, the aleatoric entropy and the 
+    epistemic entropy
+    Parameters
+    ----------
+    probs_vect : torch.tensor (N_batch, N_runs, 10)
+    
+    Returns
+    -------
+    (H_tot, H_alea, H_epis) : torch.float32
+    """
+    p_hat = probs_vect.mean(axis=1)
+    H_tot = entropy(p_hat)
+    H_alea = (entropy(probs_vect).mean(axis=1))
+    H_epis = H_tot - H_alea 
+
+    return (H_tot, H_alea, H_epis)
+
+
 
 def mc_dropout_stats(model_class, train_loader, test_loader,
                      T=20,
@@ -293,12 +319,17 @@ def mc_dropout_stats(model_class, train_loader, test_loader,
     accs, nlls, eces = [], [], []
     start = time.time()
 
+    N_test = len(test_loader.dataset)
+
+    probs_vect = torch.zeros((N_test, K_runs, 10))
+
     for k in range(K_runs):
         set_seed(k)
         probs_MC, labels = mc_dropout_probs_once(
             model_class, train_loader, test_loader,
             T=T, n_epochs=n_epochs, lr=lr, device=device
         )
+        probs_vect[:, k, :] = probs_MC
         acc, nll, ece = evaluate_from_probs(probs_MC, labels)
         accs.append(acc); nlls.append(nll); eces.append(ece)
 
@@ -308,6 +339,8 @@ def mc_dropout_stats(model_class, train_loader, test_loader,
                   f"- acc={acc:.4f}, nll={nll:.4f}, ece={ece:.4f} "
                   f"({end-start:.2f}s)")
             start = time.time()
+    
+
 
     accs = np.array(accs); nlls = np.array(nlls); eces = np.array(eces)
 
@@ -315,4 +348,8 @@ def mc_dropout_stats(model_class, train_loader, test_loader,
         (accs.mean(), accs.std(ddof=1)),
         (nlls.mean(), nlls.std(ddof=1)),
         (eces.mean(), eces.std(ddof=1)),
+        separates_entropy(probs_vect),
+        
     )
+
+# %%

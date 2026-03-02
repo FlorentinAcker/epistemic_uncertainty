@@ -151,12 +151,18 @@ def deep_ensemble_stats(model_class, train_loader, test_loader,
     accs, nlls, eces = [], [], []
     start = time.time()
 
+    N_test = len(test_loader.dataset)
+    probs_vect = torch.zeros((N_test, K_runs, 10))
+
     for k in range(K_runs):
         set_seed(k)
         probs_ens, labels = deep_ensemble_probs_once(
             model_class, train_loader, test_loader,
             M_members=M_members, n_epochs=n_epochs, lr=lr, device=device
         )
+
+        probs_vect[:, k, :] = probs_ens 
+
         acc, nll, ece = evaluate_from_probs(probs_ens, labels)
         accs.append(acc); nlls.append(nll); eces.append(ece)
 
@@ -173,6 +179,7 @@ def deep_ensemble_stats(model_class, train_loader, test_loader,
         (accs.mean(), accs.std(ddof=1)),
         (nlls.mean(), nlls.std(ddof=1)),
         (eces.mean(), eces.std(ddof=1)),
+        separates_entropy(probs_vect),
     )
 
 

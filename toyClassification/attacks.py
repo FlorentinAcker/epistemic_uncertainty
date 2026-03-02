@@ -1,25 +1,19 @@
-#%%
-import os
-# os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
-
 import torch
 import torch.nn as nn
-import torch.optim as optim
-import models
+import torch.nn.functional as F
 from torch.utils.data import DataLoader, random_split, TensorDataset
 from torchvision import datasets, transforms
-import numpy as np
-import matplotlib.pyplot as plt
 
-
-from train import train, evaluate
 from methods import *
 
-# %% Load the data
-device = torch.device("cuda")
-
 def generate_MNIST_data():
-
+    """
+    Downloads and splits the MNIST dataset into training, testing, and poisoning sets.
+    
+    Returns:
+        tuple: (train_loader, test_loader, poison_loader) where poison_loader 
+               has a batch size of 1 for individual image processing.
+    """
     transform_train = transforms.Compose([
         transforms.RandomRotation(10),
         transforms.ToTensor(),
@@ -31,128 +25,103 @@ def generate_MNIST_data():
         transforms.Normalize((0.1307,), (0.3081,))
     ])
 
-    train_dataset = datasets.MNIST(
-        root="data",
-        train=True,
-        download=True,
-        transform=transform_train
-    )
-
-    test_dataset = datasets.MNIST(
-        root="data",
-        train=False,
-        download=True,
-        transform=transform_test
-    )
+    train_dataset = datasets.MNIST(root="data", train=True, download=True, transform=transform_train)
+    test_dataset = datasets.MNIST(root="data", train=False, download=True, transform=transform_test)
+    
     N_test = len(test_dataset)
-    test_dataset, poison_dataset = random_split(test_dataset, [int(.8*N_test), N_test - int(.8*N_test)])
+    # Split test set: 80% for standard testing, 20% for poisoning experiments
+    test_ds, poison_ds = random_split(test_dataset, [int(.8*N_test), N_test - int(.8*N_test)])
 
     train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
-    test_loader  = DataLoader(test_dataset,  batch_size=64, shuffle=False)
-    poison_loader = DataLoader(poison_dataset, batch_size=1, shuffle=False)
+    test_loader  = DataLoader(test_ds, batch_size=64, shuffle=False)
+    poison_loader = DataLoader(poison_ds, batch_size=1, shuffle=False)
 
     return train_loader, test_loader, poison_loader
 
-# # %% Train the model that will be used to create poisoned images
-# model = models.CNN().to(device)
-# criterion = nn.CrossEntropyLoss()
-# optimizer = optim.Adam(model.parameters(), lr=1e-3)
+def probs(model, image, device=torch.device("cpu")):
+    """
+    Computes the softmax probability distribution for a given input image.
+    
+    Args:
+        model (nn.Module): The neural network model.
+        image (torch.Tensor): Input image tensor.
+        device (torch.device): Device where the model is located.
+        
+    Returns:
+        torch.Tensor: Probability distribution on CPU.
+    """
+    model.eval()
+    with torch.no_grad():
+        logits = model(image.to(device))
+        return F.softmax(logits, dim=1).cpu()
 
-# hist = train(model, train_loader, optimizer, criterion, 5, device)
-# # %% On cherche un exemple d'image
-# data_iter = iter(test_loader)
-# inputs, targets = next(data_iter)
-# inputs = inputs.to(device); targets = targets.to(device)
-# first_image = inputs[0, :, :, :].unsqueeze(0)
-# first_image.requires_grad_(True)
-# output = model(first_image)
-# probs = F.softmax(output, dim=1)
-# prob, pred = torch.max(probs).cpu().item(), torch.argmax(probs).cpu().item()
-
-# # %% Descente de gradient sur l'entrée
-# poisoned_target = torch.tensor([5]).to(device)
-
-# model.zero_grad()
-
-# logits = model(first_image)
-# loss = criterion(logits, poisoned_target)
-# loss.backward()
-# grad_image = first_image.grad
-# #%% 
-def probs(model, image):
-    return F.softmax(model(image).to(device), dim=1).detach().cpu()
-# poisoned_logits = model(first_image - grad_image * 0.1)
-# probs(model, first_image), probs(model, first_image - grad_image*0.1)
-# %% Faire la boucle
-def poison_image(image, poisoned_target, model, eps=3, N=1000):
+def poison_image(image, poisoned_target, model, eps=.5, N=1000):
+    """
+    Generates an adversarial example using a targeted Iterative-FGSM (L_inf) attack.
+    
+    Args:
+        image (torch.Tensor): Original image tensor.
+        poisoned_target (torch.Tensor): Target label for the attack.
+        model (nn.Module): The model to attack.
+        eps (float): Maximum perturbation budget.
+        N (int): Number of iterations.
+        
+    Returns:
+        torch.Tensor: The poisoned adversarial image.
+    """
     neta = eps / N
     model.eval()
-    image = image.detach().clone()
+    x_adv = image.detach().clone()
+    
     for i in range(N):
+        x_adv.requires_grad_(True)
+        logits = model(x_adv)
+        loss = F.cross_entropy(logits, poisoned_target)
+        
         model.zero_grad()
-        image.requires_grad_(True)
-
-        logits = model(image)
-        loss = nn.CrossEntropyLoss()(logits, poisoned_target)
         loss.backward()
 
-        grad_image = image.grad 
+        with torch.no_grad():
+            # Update image by moving in the opposite direction of the gradient sign
+            x_adv = x_adv - neta * x_adv.grad.sign()
+            # Note: Projecting back to the epsilon-ball would be done here if needed
+            
+        x_adv = x_adv.detach()
 
-        image = image - neta * grad_image / (torch.linalg.norm(grad_image) + 1e-12)
+    return x_adv
 
-        image = image.detach()
-    return image
-
-# # Poison a whole dataset
-
-# N_poison = len(poison_loader)
-# targets = torch.zeros(N_poison, dtype=torch.float64).to(device)
-# poisoned_images = torch.zeros((N_poison, 1, 28, 28)).to(device)
-# for i, (image, target) in enumerate(poison_loader):
-#     image = image.to(device); target = target.to(device)
-#     poisoned_target = ( target + 1 ) % 10
-#     poisoned_image = poison_image(image, poisoned_target, model, N=250, eps=10)
-#     targets[i] = target
-#     poisoned_images[i] = poisoned_image
-#     if (i % 500) == 0 and i != 0:
-#         print(f"epoch {i}/{N_poison} achieved")
+def poison_images(model, poison_loader, N=250, eps=5., device=torch.device("cpu")):
+    """
+    Poisons an entire dataset by applying a targeted attack to each sample.
     
-# # %% Create the dataloader
-# poisoned_dataset = TensorDataset(poisoned_images ,targets.long())
-# poisoned_loader = DataLoader(poisoned_dataset, batch_size=32, shuffle=False)
-
-# # %%
-# acc, nll, ece = evaluate(model.to(device), poisoned_loader, criterion, device)
-# # %% Trouver pourquoi ma fonction poison_image ne fonctionne pas 
-
-
-# image, target = test_dataset[0]
-# image = image.to(device)
-# p = probs(model, image.unsqueeze(0))
-# target = torch.tensor([target+1]).to(device)
-# poisoned_image = poison_image(image.unsqueeze(0), target, model, eps=10)
-# p_poisoned = probs(model, poisoned_image)
-
-# # %% Test avec le Deep Ensemble et le MC Dropout
-# (accs_mean, accs_std), (nlls_mean, nlls_std), (eces_mean, eces_std), (H_tot, H_alea, H_epis) = \
-#     mc_dropout_stats(models.CNN,           # ou ta classe CNN avec dropout
-#                      train_loader, poisoned_loader,
-#                      T=100,
-#                      K_runs=5,
-#                      n_epochs=5,
-#                      lr=1e-3,
-#                      device=device)
-
-# (accs_mean, accs_std), (nlls_mean, nlls_std), (eces_mean, eces_std), (H_tot, H_alea, H_epis) = \
-#     deep_ensemble_stats(models.CNN,
-#                         train_loader, poisoned_loader,
-#                         M_members=3,    
-#                         K_runs=5,      
-#                         n_epochs=2,
-#                         lr=1e-3,
-#                         device=device)
-
-# # We notice that it performs really poorly on the poisoned dataset.
-# # The bayesian estimation is broken.
-
-# # %%
+    Args:
+        model (nn.Module): The model used to generate gradients.
+        poison_loader (DataLoader): Loader with batch_size=1 containing images to poison.
+        N (int): Number of iterations per image.
+        eps (float): Perturbation budget.
+        device (torch.device): Device for computation (CUDA/CPU).
+        
+    Returns:
+        DataLoader: A new DataLoader containing the poisoned images and their original labels.
+    """
+    N_poison = len(poison_loader)
+    targets = torch.zeros(N_poison, dtype=torch.long)
+    poisoned_images = torch.zeros((N_poison, 1, 28, 28))
+    
+    print(f"Starting poisoning of {N_poison} images...")
+    
+    for i, (image, target) in enumerate(poison_loader):
+        image, target = image.to(device), target.to(device)
+        # Targeted attack: shift class by 1 (cyclical)
+        poisoned_target = (target + 1) % 10
+        
+        adv_img = poison_image(image, poisoned_target, model, N=N, eps=eps)
+        
+        targets[i] = target.cpu()
+        poisoned_images[i] = adv_img.cpu()
+        
+        if (i % 500) == 0 and i != 0:
+            print(f"Progress: {i}/{N_poison} images poisoned")
+            
+    poisoned_dataset = TensorDataset(poisoned_images, targets)
+    return DataLoader(poisoned_dataset, batch_size=32, shuffle=False)

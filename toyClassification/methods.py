@@ -12,7 +12,7 @@ from train import train, evaluate_from_probs
 
 
 def deep_ensemble_probs_once(model_class, train_loader, test_loader,
-                             M_members=5, n_epochs=5, lr=1e-3, device="cuda"):
+                             M_members=5, n_epochs=5, lr=1e-3, device=torch.device("cpu")):
     """
     Train a Deep Ensemble once and return its predictive probabilities on the test set.
 
@@ -49,8 +49,8 @@ def deep_ensemble_probs_once(model_class, train_loader, test_loader,
         Ground-truth labels of shape (N_test,).
     """
     first = True
-    probs_sum = None
-    labels_all = None
+    probs_sum = torch.tensor(0.)
+    labels_all = torch.tensor([])
 
     for m in range(M_members):
         model = model_class().to(device)
@@ -105,7 +105,7 @@ def deep_ensemble_stats(model_class, train_loader, test_loader,
                         K_runs=10,
                         n_epochs=5,
                         lr=1e-3,
-                        device="cuda",
+                        device=torch.device("cpu"),
                         verbose=True):
     """
     Compute mean and standard deviation of Deep Ensemble metrics over multiple runs.
@@ -241,7 +241,7 @@ def mc_dropout_probs_once(model_class, train_loader, test_loader,
                 probs = F.softmax(logits, dim=1)
                 probs_sum += probs
 
-            probs_mean = (probs_sum / T).cpu()  # (B,C)
+            probs_mean = (probs_sum / T) # (B,C)
             all_probs.append(probs_mean)
             all_labels.append(targets.cpu())
 

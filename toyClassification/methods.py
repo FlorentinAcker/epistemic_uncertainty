@@ -1,4 +1,3 @@
-#%%%
 import torch
 import torch.nn as nn 
 import torch.optim as optim
@@ -184,7 +183,7 @@ def deep_ensemble_stats(model_class, train_loader, test_loader,
 
 
 def mc_dropout_probs_once(model_class, train_loader, test_loader,
-                          T=20, n_epochs=5, lr=1e-3, device="cuda"):
+                          T=20, n_epochs=5, lr=1e-3, device=torch.device("cpu")):
     """
     Train a single model with dropout and compute MC-Dropout predictive probabilities.
 
@@ -280,7 +279,7 @@ def mc_dropout_stats(model_class, train_loader, test_loader,
                      K_runs=10,
                      n_epochs=5,
                      lr=1e-3,
-                     device="cuda",
+                     device=torch.device("cpu"),
                      verbose=True):
     """
     Compute mean and standard deviation of MC-Dropout metrics over multiple runs.

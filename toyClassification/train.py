@@ -73,6 +73,7 @@ def compute_ece(probs: torch.Tensor, labels: torch.Tensor, n_bins: int = 20) -> 
     float
         Expected Calibration Error in [0, 1] (lower is better calibrated).
     """
+    probs = probs.cpu(); labels = labels.cpu()
     confidences, predictions = probs.max(dim=1)
     accuracies = (predictions == labels).float()
 
@@ -113,7 +114,7 @@ def evaluate_from_probs(probs: torch.Tensor, labels: torch.Tensor):
     """
     # Accuracy
     preds = probs.argmax(dim=1)
-    acc = (preds == labels).float().mean().item()
+    acc = (preds.cpu() == labels.cpu()).float().mean().item()
 
     # NLL from probabilities
     eps = 1e-12

@@ -29,7 +29,6 @@ def generate_MNIST_data():
     test_dataset = datasets.MNIST(root="data", train=False, download=True, transform=transform_test)
     
     N_test = len(test_dataset)
-    # Split test set: 80% for standard testing, 20% for poisoning experiments
     test_ds, poison_ds = random_split(test_dataset, [int(.8*N_test), N_test - int(.8*N_test)])
 
     train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
@@ -82,9 +81,7 @@ def poison_image(image, poisoned_target, model, eps=.5, N=1000):
         loss.backward()
 
         with torch.no_grad():
-            # Update image by moving in the opposite direction of the gradient sign
             x_adv = x_adv - neta * x_adv.grad.sign()
-            # Note: Projecting back to the epsilon-ball would be done here if needed
             
         x_adv = x_adv.detach()
 
@@ -108,11 +105,10 @@ def poison_images(model, poison_loader, N=250, eps=5., device=torch.device("cpu"
     targets = torch.zeros(N_poison, dtype=torch.long)
     poisoned_images = torch.zeros((N_poison, 1, 28, 28))
     
-    print(f"Starting poisoning of {N_poison} images...")
+    print(f"Starting poisoning of {N_poison} images")
     
     for i, (image, target) in enumerate(poison_loader):
         image, target = image.to(device), target.to(device)
-        # Targeted attack: shift class by 1 (cyclical)
         poisoned_target = (target + 1) % 10
         
         adv_img = poison_image(image, poisoned_target, model, N=N, eps=eps)

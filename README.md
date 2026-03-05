@@ -1,93 +1,136 @@
-# code
+# Bayesian Machine Learning Project: Epistemic Uncertainty Quantification
 
+## Overview
 
+This repository contains a comprehensive study on epistemic uncertainty quantification in deep learning models. We explore and compare various methods including MC-Dropout, Deep Ensembles, and a novel Jacobian-based approach across both regression and classification tasks, with special attention to adversarial robustness.
 
-## Getting started
+The project investigates:
+- How different uncertainty quantification methods capture epistemic uncertainty
+- The trade-offs between computational efficiency and uncertainty quality
+- The behavior of uncertainty estimates under adversarial attacks
+- Comparison with traditional baseline models
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Repository Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.binets.fr/map558-dl/code.git
-git branch -M main
-git push -uf origin main
+code/
+├── final/                    # Final, polished experiments (main results)
+│   ├── regression/           # Regression experiments
+│   ├── classification/       # Classification experiments
+│   └── attacks/              # Adversarial attacks experiments
+├── toyClassification/        # Exploratory classification work
+└── toyRegression/           # Exploratory regression work
 ```
 
-## Integrate with your tools
+### Main Results: `final/`
 
-- [ ] [Set up project integrations](https://gitlab.binets.fr/map558-dl/code/-/settings/integrations)
+The [`final/`](final/) directory contains the polished experimental results organized into three main chapters. Each chapter includes Jupyter notebooks with detailed analysis and Python scripts with utility functions. See [`final/README.md`](final/README.md) for detailed documentation.
 
-## Collaborate with your team
+**Key experiments:**
+- **Regression** ([`final/regression/`](final/regression/)): Sinusoidal regression with aleatoric uncertainty, comparing different epistemic uncertainty quantification approaches
+- **Classification** ([`final/classification/`](final/classification/)): MNIST classification using MC-Dropout, Deep Ensembles, and Jacobian-based methods, with baseline comparisons
+- **Adversarial Attacks** ([`final/attacks/`](final/attacks/)): Robustness evaluation of uncertainty quantification methods under adversarial perturbations
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Exploratory Work
 
-## Test and Deploy
+#### `toyClassification/`
 
-Use the built-in continuous integration in GitLab.
+Initial classification experiments exploring epistemic uncertainty on MNIST. Contains notebooks for:
+- Basic classification experiments ([`toyClassification.ipynb`](toyClassification/toyClassification.ipynb))
+- Jacobian-based approach development ([`toyClassificationAndJacobian.ipynb`](toyClassification/toyClassificationAndJacobian.ipynb))
+- Attack analysis ([`attacks.ipynb`](toyClassification/attacks.ipynb))
+- Statistical analysis ([`stats.ipynb`](toyClassification/stats.ipynb))
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Key visualizations compare Laplace approximation with ensemble methods through scatter plots, hexbin plots, and rank-based metrics.
 
-***
+#### `toyRegression/`
 
-# Editing this README
+Initial regression experiments on toy sinusoidal data. Contains:
+- Main experiment notebook ([`toyRegression.ipynb`](toyRegression/toyRegression.ipynb))
+- Pre-generated datasets (`X.npy`, `Y.npy`, `X_test.npy`, `Y_test.npy`)
+- KL divergence results for MC-Dropout and Ensemble methods (CSV files)
+- Training checkpoints and logs in [`training_logs/`](toyRegression/training_logs/)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Methods Implemented
 
-## Suggestions for a good README
+### 1. **MC-Dropout (Monte Carlo Dropout)**
+Uncertainty estimation by performing multiple forward passes with dropout enabled at inference time. Computationally efficient but may underestimate uncertainty.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### 2. **Deep Ensembles**
+Training multiple neural networks with different random initializations. Provides high-quality uncertainty estimates but requires more computational resources.
 
-## Name
-Choose a self-explaining name for your project.
+### 3. **Jacobian-based Estimation**
+Novel approach leveraging the Jacobian matrix of the network to estimate epistemic uncertainty. Offers a theoretical foundation for understanding uncertainty in the parameter space.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## Getting Started
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Prerequisites
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+# Python 3.8 or higher
+pip install torch torchvision numpy matplotlib jupyter scikit-learn
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### Quick Start
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd code
+   ```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+2. **Start with the final experiments** (recommended)
+   ```bash
+   cd final/
+   jupyter notebook
+   ```
+   Open any of the main notebooks: `regression/regression.ipynb`, `classification/classification_study.ipynb`, or `attacks/attacks.ipynb`
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+3. **Explore the toy experiments** (optional)
+   ```bash
+   cd toyClassification/  # or toyRegression/
+   jupyter notebook
+   ```
+
+### Running Experiments
+
+Each experiment directory contains self-contained notebooks that can be run sequentially:
+
+1. Navigate to the desired experiment directory
+2. Open the Jupyter notebook
+3. Run cells in order to reproduce results
+4. Results, plots, and trained models will be generated automatically
+
+## Key Findings
+
+- **Epistemic uncertainty** is crucial for understanding model confidence, especially in undersampled regions
+- **Deep Ensembles** provide robust uncertainty estimates but at higher computational cost
+- **MC-Dropout** offers a practical trade-off between quality and efficiency
+- **Jacobian-based methods** show promise for theoretical understanding of uncertainty
+- All methods show distinct behaviors under **adversarial attacks**, highlighting robustness concerns
+
+## Project Timeline
+
+This project was developed as part of a Bayesian Machine Learning course:
+- **Exploratory phase**: Initial toy experiments to understand methods
+- **Development phase**: Implementation and refinement of approaches
+- **Final phase**: Comprehensive experiments with reproducible results
+
+## File Organization
+
+- **Jupyter Notebooks** (`.ipynb`): Interactive experiments with visualizations and analysis
+- **Python Scripts** (`.py`): Reusable modules for models, training, utilities, and methods
+- **Data Files** (`.npy`, `.csv`): Pre-computed datasets and results
+- **Training Logs**: Model checkpoints and training history
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+This is an academic project. For questions or suggestions, please open an issue.
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is licensed for academic use.
+
+## Acknowledgments
+
+This work was completed as part of the Bayesian Machine Learning course at École Polytechnique, exploring state-of-the-art methods in uncertainty quantification for deep learning.
